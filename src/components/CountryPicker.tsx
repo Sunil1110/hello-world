@@ -1,5 +1,5 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { COUNTRIES, findCountry, searchCountries } from '../api/countries.ts'
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { POPULAR_COUNTRIES, findCountry, searchCountries } from '../api/countries.ts'
 
 interface CountryPickerProps {
   /** Selected country code. */
@@ -8,7 +8,16 @@ interface CountryPickerProps {
 }
 
 /**
- * Storefront picker: a button that opens a searchable list of countries.
+ * On touch devices the search box is not focused automatically, so the
+ * on-screen keyboard does not cover the list before the user asks to type.
+ */
+function isTouchDevice(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
+}
+
+/**
+ * Storefront picker: a button that opens a searchable list of countries,
+ * with the popular ones grouped at the top until the user starts typing.
  * Type to filter by name or code; arrow keys and Enter pick, Escape closes.
  */
 export function CountryPicker({ value, onChange }: CountryPickerProps) {
@@ -20,15 +29,18 @@ export function CountryPicker({ value, onChange }: CountryPickerProps) {
   const triggerRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const listId = useId()
+  const justOpened = useRef(false)
 
   const selectedName = findCountry(value)?.name ?? value.toUpperCase()
   const matches = useMemo(() => searchCountries(query), [query])
+  const browsing = query.trim() === ''
   const active = matches[Math.min(activeIndex, matches.length - 1)]
   const optionId = (code: string) => `${listId}-${code}`
 
   const openPicker = () => {
     setQuery('')
-    setActiveIndex(Math.max(0, COUNTRIES.findIndex((country) => country.code === value)))
+    setActiveIndex(Math.max(0, searchCountries('').findIndex((country) => country.code === value)))
+    justOpened.current = true
     setOpen(true)
   }
 
@@ -52,12 +64,24 @@ export function CountryPicker({ value, onChange }: CountryPickerProps) {
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [open])
 
-  // Keep the highlighted option visible while moving through the list.
+  // Keep the highlighted option visible.
   useEffect(() => {
-    if (!open || !active) return
-    const option = listRef.current?.querySelector<HTMLElement>('[data-active="true"]')
-    option?.scrollIntoView?.({ block: 'nearest' })
-  }, [open, active])
+    const list = listRef.current
+    const option = list?.querySelector<HTMLElement>('[data-active="true"]')
+    if (!open || !list || !option) return
+
+    if (justOpened.current) {
+      // Leave the list at the top, where the popular countries are, unless the
+      // selected country is further down; then bring it to the middle.
+      justOpened.current = false
+      const optionBottom = option.offsetTop + option.offsetHeight // The list is the offset parent.
+      if (optionBottom > list.clientHeight) option.scrollIntoView?.({ block: 'center' })
+    } else if (active === matches[0]) {
+      list.scrollTop = 0 // Also reveals the group heading above the first option.
+    } else {
+      option.scrollIntoView?.({ block: 'nearest' })
+    }
+  }, [open, active, matches])
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     switch (event.key) {
@@ -114,7 +138,7 @@ export function CountryPicker({ value, onChange }: CountryPickerProps) {
             placeholder="Search country"
             autoComplete="off"
             spellCheck={false}
-            autoFocus
+            autoFocus={!isTouchDevice()}
             value={query}
             onChange={(event) => {
               setQuery(event.target.value)
@@ -132,21 +156,32 @@ export function CountryPicker({ value, onChange }: CountryPickerProps) {
             onMouseDown={(event) => event.preventDefault()}
           >
             {matches.map((country, index) => (
-              <li
-                key={country.code}
-                id={optionId(country.code)}
-                className="country-picker__option"
-                role="option"
-                aria-selected={country.code === value}
-                data-active={country === active}
-                onMouseMove={() => setActiveIndex(index)}
-                onClick={() => choose(country.code)}
-              >
-                <span className="country-picker__option-name">{country.name}</span>
-                <span className="country-picker__option-code" aria-hidden="true">
-                  {country.code.toUpperCase()}
-                </span>
-              </li>
+              <Fragment key={country.code}>
+                {browsing && index === 0 && (
+                  <li className="country-picker__heading" role="presentation">
+                    Popular
+                  </li>
+                )}
+                {browsing && index === POPULAR_COUNTRIES.length && (
+                  <li className="country-picker__heading" role="presentation">
+                    All other countries
+                  </li>
+                )}
+                <li
+                  id={optionId(country.code)}
+                  className="country-picker__option"
+                  role="option"
+                  aria-selected={country.code === value}
+                  data-active={country === active}
+                  onMouseMove={() => setActiveIndex(index)}
+                  onClick={() => choose(country.code)}
+                >
+                  <span className="country-picker__option-name">{country.name}</span>
+                  <span className="country-picker__option-code" aria-hidden="true">
+                    {country.code.toUpperCase()}
+                  </span>
+                </li>
+              </Fragment>
             ))}
           </ul>
           {matches.length === 0 && (

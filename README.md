@@ -11,8 +11,8 @@ This project is not affiliated with Apple.
 ## Features
 
 - Search-as-you-type, debounced into a single request, with stale requests cancelled
-- Storefront picker covering every App Store country, with its own search (by name, alias such
-  as "UK", or two-letter code) and full keyboard support
+- Storefront picker covering every App Store country, with popular countries listed first, its
+  own search (by name, alias such as "UK", or two-letter code) and full keyboard support
 - Shareable searches: the query and storefront live in the URL (`?q=notes&country=in`)
 - Loading, empty, and error states with retry
 - Responsive layout with light and dark themes

@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { COUNTRIES } from '../api/countries.ts'
+import { COUNTRIES, POPULAR_COUNTRIES } from '../api/countries.ts'
 import { CountryPicker } from './CountryPicker.tsx'
 
 function setup(value = 'us') {
@@ -42,12 +42,37 @@ describe('CountryPicker', () => {
     expect(screen.getByRole('option', { selected: true })).toHaveTextContent('India')
   })
 
-  it('filters the list as the user types', async () => {
+  it('does not focus the search box on touch devices, so the keyboard stays out of the way', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)' }))
+    const { open } = setup()
+
+    const search = await open()
+
+    expect(search).not.toHaveFocus()
+    expect(screen.getAllByRole('option')).toHaveLength(COUNTRIES.length)
+    vi.unstubAllGlobals()
+  })
+
+  it('lists popular countries first, under their own heading', async () => {
+    const { open, optionNames } = setup()
+
+    await open()
+
+    expect(optionNames().slice(0, 3)).toEqual(['United StatesUS', 'United KingdomGB', 'IndiaIN'])
+    const list = screen.getByRole('listbox')
+    expect(list.firstElementChild).toHaveTextContent('Popular')
+    expect(list.children[POPULAR_COUNTRIES.length + 1]).toHaveTextContent('All other countries')
+    expect(list.children[POPULAR_COUNTRIES.length + 2]).toHaveTextContent('Afghanistan')
+  })
+
+  it('filters the list as the user types, dropping the group headings', async () => {
     const { open, optionNames } = setup()
 
     await userEvent.type(await open(), 'ind')
 
     expect(optionNames()).toEqual(['IndiaIN', 'IndonesiaID'])
+    expect(screen.queryByText('Popular')).not.toBeInTheDocument()
+    expect(screen.queryByText('All other countries')).not.toBeInTheDocument()
   })
 
   it('picks a country by clicking it', async () => {
