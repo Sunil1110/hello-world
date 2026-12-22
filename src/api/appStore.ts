@@ -3,26 +3,11 @@
  * Docs: https://performance-partners.apple.com/search-api
  */
 
+import { DEFAULT_COUNTRY } from './countries.ts'
+
 const DEFAULT_API_BASE = 'https://itunes.apple.com'
 
-export const DEFAULT_COUNTRY = 'us'
 export const DEFAULT_LIMIT = 24
-
-/** Storefronts offered in the country picker (ISO 3166-1 alpha-2 codes). */
-export const COUNTRIES = [
-  { code: 'us', name: 'United States' },
-  { code: 'gb', name: 'United Kingdom' },
-  { code: 'in', name: 'India' },
-  { code: 'ca', name: 'Canada' },
-  { code: 'au', name: 'Australia' },
-  { code: 'de', name: 'Germany' },
-  { code: 'fr', name: 'France' },
-  { code: 'jp', name: 'Japan' },
-] as const
-
-export function isSupportedCountry(code: string): boolean {
-  return COUNTRIES.some((country) => country.code === code)
-}
 
 /** An app as the UI consumes it. */
 export interface AppListing {

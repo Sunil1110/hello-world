@@ -10,6 +10,7 @@
   --star: #b45309;
   --skeleton: #e9ebf3;
   --shadow: 0 1px 2px rgb(23 25 35 / 6%), 0 4px 16px rgb(23 25 35 / 5%);
+  --popover-shadow: 0 4px 12px rgb(23 25 35 / 10%), 0 16px 40px rgb(23 25 35 / 14%);
   --radius: 16px;
 
   color-scheme: light dark;
@@ -37,6 +38,7 @@
     --star: #fbbf24;
     --skeleton: #232733;
     --shadow: none;
+    --popover-shadow: 0 16px 40px rgb(0 0 0 / 55%);
   }
 }
 
@@ -139,7 +141,7 @@ ul {
 }
 
 .search-bar__input,
-.search-bar__country {
+.country-picker__trigger {
   height: 52px;
   font: inherit;
   color: var(--text);
@@ -158,15 +160,134 @@ ul {
   color: var(--text-muted);
 }
 
-.search-bar__country {
-  max-width: 40%;
-  padding: 0 12px;
-}
-
 .search-bar__input:focus-visible,
-.search-bar__country:focus-visible {
+.country-picker__trigger:focus-visible {
   outline-offset: 0;
   border-color: var(--accent);
+}
+
+/* Country picker */
+
+.country-picker {
+  position: relative;
+  flex: none;
+  max-width: 40%;
+}
+
+.country-picker__trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0 12px 0 16px;
+  cursor: pointer;
+}
+
+.country-picker__value {
+  flex: 1;
+  min-width: 0;
+  max-width: 180px;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.country-picker__chevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s;
+}
+
+.country-picker__trigger[aria-expanded='true'] .country-picker__chevron {
+  transform: rotate(180deg);
+}
+
+.country-picker__popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 10;
+  width: 300px;
+  max-width: calc(100vw - 32px);
+  padding: 8px;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--popover-shadow);
+}
+
+.country-picker__search {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.country-picker__search::placeholder {
+  color: var(--text-muted);
+}
+
+.country-picker__search:focus-visible {
+  outline-offset: 0;
+  border-color: var(--accent);
+}
+
+.country-picker__list {
+  max-height: 264px;
+  margin-top: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.country-picker__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.country-picker__option[data-active='true'] {
+  background: var(--accent-soft);
+}
+
+.country-picker__option[aria-selected='true'] .country-picker__option-name {
+  font-weight: 650;
+  color: var(--accent);
+}
+
+.country-picker__option-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.country-picker__option-code {
+  flex: none;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.country-picker__empty {
+  padding: 12px 10px;
+  font-size: 0.875rem;
+  color: var(--text-muted);
 }
 
 /* Results */
@@ -391,7 +512,16 @@ ul {
     flex-direction: column;
   }
 
-  .search-bar__country {
+  .country-picker {
     max-width: none;
+  }
+
+  .country-picker__value {
+    max-width: none;
+  }
+
+  .country-picker__popover {
+    left: 0;
+    width: auto;
   }
 }

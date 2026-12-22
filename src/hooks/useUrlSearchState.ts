@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { DEFAULT_COUNTRY, isSupportedCountry } from '../api/appStore.ts'
+import { DEFAULT_COUNTRY, isSupportedCountry } from '../api/countries.ts'
 
 export interface UrlSearchState {
   term: string
