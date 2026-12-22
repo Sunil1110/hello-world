@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { COUNTRIES, DEFAULT_COUNTRY, findCountry, isSupportedCountry, searchCountries } from './countries.ts'
+import {
+  COUNTRIES,
+  DEFAULT_COUNTRY,
+  POPULAR_COUNTRIES,
+  findCountry,
+  isSupportedCountry,
+  searchCountries,
+} from './countries.ts'
 
 const names = (query: string) => searchCountries(query).map((country) => country.name)
 
@@ -30,8 +37,21 @@ describe('findCountry', () => {
 })
 
 describe('searchCountries', () => {
-  it('returns every country for a blank query', () => {
-    expect(searchCountries('  ')).toBe(COUNTRIES)
+  it('returns every country for a blank query, popular ones first and the rest by name', () => {
+    const all = names('  ')
+    const popular = POPULAR_COUNTRIES.map((country) => country.name)
+    const rest = all.slice(popular.length)
+
+    expect(all).toHaveLength(COUNTRIES.length)
+    expect(new Set(all).size).toBe(COUNTRIES.length)
+    expect(all.slice(0, 4)).toEqual(['United States', 'United Kingdom', 'India', 'Canada'])
+    expect(all.slice(0, popular.length)).toEqual(popular)
+    expect(rest).toEqual([...rest].sort((a, b) => a.localeCompare(b, 'en')))
+  })
+
+  it('puts popular countries ahead of equally good matches', () => {
+    expect(names('united')).toEqual(['United States', 'United Kingdom', 'United Arab Emirates'])
+    expect(names('a').slice(0, 2)).toEqual(['Australia', 'Afghanistan'])
   })
 
   it('matches names case-insensitively, prefix matches first', () => {

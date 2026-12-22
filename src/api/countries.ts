@@ -189,6 +189,25 @@ export const COUNTRIES: readonly Country[] = [
 
 const COUNTRIES_BY_CODE = new Map(COUNTRIES.map((country) => [country.code, country]))
 
+/** The most-used storefronts, in the order they are shown at the top of the picker. */
+const POPULAR_COUNTRY_CODES = ['us', 'gb', 'in', 'ca', 'au', 'de', 'fr', 'jp', 'cn', 'kr', 'br', 'it']
+
+export const POPULAR_COUNTRIES: readonly Country[] = POPULAR_COUNTRY_CODES.map(
+  (code) => COUNTRIES_BY_CODE.get(code)!,
+)
+
+/** Every country in browsing order: popular ones first, then the rest by name. */
+const BROWSE_ORDER: readonly Country[] = [
+  ...POPULAR_COUNTRIES,
+  ...COUNTRIES.filter((country) => !POPULAR_COUNTRY_CODES.includes(country.code)),
+]
+
+/** Position among the popular countries, or a large number for the rest. */
+function popularity(country: Country): number {
+  const index = POPULAR_COUNTRY_CODES.indexOf(country.code)
+  return index === -1 ? POPULAR_COUNTRY_CODES.length : index
+}
+
 export function findCountry(code: string): Country | undefined {
   return COUNTRIES_BY_CODE.get(code.toLowerCase())
 }
@@ -211,10 +230,12 @@ function normalize(text: string): string {
  * Countries matching `query` by name, alias, or two-letter code.
  * Best matches come first: exact code, then names starting with the query,
  * then words starting with it, then any other substring or alias match.
+ * Among equally good matches, popular countries lead.
+ * A blank query returns every country, popular ones first.
  */
 export function searchCountries(query: string): readonly Country[] {
   const needle = normalize(query)
-  if (!needle) return COUNTRIES
+  if (!needle) return BROWSE_ORDER
 
   const ranked: Array<{ country: Country; rank: number }> = []
   for (const country of COUNTRIES) {
@@ -229,6 +250,8 @@ export function searchCountries(query: string): readonly Country[] {
     ranked.push({ country, rank })
   }
 
-  // Array.prototype.sort is stable, so ties keep their alphabetical order.
-  return ranked.sort((a, b) => a.rank - b.rank).map(({ country }) => country)
+  // Array.prototype.sort is stable, so remaining ties keep their alphabetical order.
+  return ranked
+    .sort((a, b) => a.rank - b.rank || popularity(a.country) - popularity(b.country))
+    .map(({ country }) => country)
 }

@@ -245,10 +245,26 @@ ul {
 }
 
 .country-picker__list {
-  max-height: 264px;
+  position: relative; /* Offset parent for its options; see CountryPicker's scroll logic. */
+  max-height: min(400px, 45vh);
   margin-top: 8px;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+.country-picker__heading {
+  padding: 10px 10px 4px;
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.country-picker__heading:not(:first-child) {
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
 }
 
 .country-picker__option {
