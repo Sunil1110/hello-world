@@ -62,8 +62,26 @@ describe('App', () => {
 
     expect(await screen.findByRole('link', { name: 'City Maps' })).toBeInTheDocument()
     expect(screen.getByRole('searchbox')).toHaveValue('maps')
-    expect(screen.getByRole('combobox', { name: 'Storefront' })).toHaveValue('in')
+    expect(screen.getByRole('button', { name: 'Storefront: India' })).toBeInTheDocument()
     expect(new URL(String(fetchMock.mock.calls[0][0])).searchParams.get('country')).toBe('in')
+  })
+
+  it('re-runs the search in a storefront picked by searching for it', async () => {
+    window.history.replaceState(null, '', '/?q=maps')
+    const fetchMock = stubSearch(
+      json({ results: [appResult(7, 'City Maps')] }),
+      json({ results: [appResult(8, 'Karten')] }),
+    )
+    render(<App />)
+    await screen.findByRole('link', { name: 'City Maps' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Storefront: United States' }))
+    await userEvent.type(screen.getByRole('combobox', { name: 'Search countries' }), 'germ{Enter}')
+
+    expect(await screen.findByRole('link', { name: 'Karten' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Storefront: Germany' })).toBeInTheDocument()
+    expect(new URL(String(fetchMock.mock.calls[1][0])).searchParams.get('country')).toBe('de')
+    expect(window.location.search).toBe('?q=maps&country=de')
   })
 
   it('tells the user when nothing matches', async () => {

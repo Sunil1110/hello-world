@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react'
-import { COUNTRIES } from '../api/appStore.ts'
+import { CountryPicker } from './CountryPicker.tsx'
 
 interface SearchBarProps {
   term: string
@@ -34,21 +34,7 @@ export function SearchBar({ term, country, onTermChange, onCountryChange }: Sear
         />
       </div>
 
-      <label className="visually-hidden" htmlFor="app-country">
-        Storefront
-      </label>
-      <select
-        id="app-country"
-        className="search-bar__country"
-        value={country}
-        onChange={(event) => onCountryChange(event.target.value)}
-      >
-        {COUNTRIES.map(({ code, name }) => (
-          <option key={code} value={code}>
-            {name}
-          </option>
-        ))}
-      </select>
+      <CountryPicker value={country} onChange={onCountryChange} />
     </form>
   )
 }
